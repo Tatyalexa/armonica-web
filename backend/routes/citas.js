@@ -47,21 +47,19 @@ const sanitizar = (texto) => {
 const validarCita = (nombre, apellido, correo, telefono, procedimiento) => {
   const errores = [];
 
-  // Campos obligatorios
   if (!nombre || !apellido || !correo || !telefono || !procedimiento) {
     errores.push('Todos los campos son obligatorios');
     return errores;
   }
 
-  // No puede ser solo espacios en blanco
   if (!nombre.trim() || !apellido.trim() || !correo.trim() || !telefono.trim()) {
     errores.push('Los campos no pueden contener solo espacios en blanco');
     return errores;
   }
 
-  // Nombre — solo letras y tildes, sin espacios dobles, entre 2 y 100 caracteres
   const soloLetras = /^[a-zA-ZáéíóúÁÉÍÓÚñÑ]+([a-zA-ZáéíóúÁÉÍÓÚñÑ\s]*[a-zA-ZáéíóúÁÉÍÓÚñÑ])?$/;
   const espaciosDobles = /\s{2,}/;
+
   if (!soloLetras.test(nombre.trim())) {
     errores.push('El nombre solo puede contener letras y no puede empezar ni terminar con espacio');
   } else if (espaciosDobles.test(nombre)) {
@@ -70,7 +68,6 @@ const validarCita = (nombre, apellido, correo, telefono, procedimiento) => {
     errores.push('El nombre debe tener entre 2 y 100 caracteres');
   }
 
-  // Apellido — mismas reglas que nombre
   if (!soloLetras.test(apellido.trim())) {
     errores.push('El apellido solo puede contener letras y no puede empezar ni terminar con espacio');
   } else if (espaciosDobles.test(apellido)) {
@@ -79,7 +76,6 @@ const validarCita = (nombre, apellido, correo, telefono, procedimiento) => {
     errores.push('El apellido debe tener entre 2 y 100 caracteres');
   }
 
-  // Correo — formato válido, sin espacios, máximo 150 caracteres, dominio mínimo 2 caracteres
   const correoValido = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
   if (!correoValido.test(correo.trim())) {
     errores.push('El formato del correo electrónico no es válido');
@@ -92,7 +88,6 @@ const validarCita = (nombre, apellido, correo, telefono, procedimiento) => {
     }
   }
 
-  // Teléfono — solo números, entre 7 y 15 dígitos, no repetidos, Colombia empieza con 3
   const soloNumeros = /^[0-9]{7,15}$/;
   if (!soloNumeros.test(telefono.trim())) {
     errores.push('El teléfono solo puede contener números y debe tener entre 7 y 15 dígitos');
@@ -100,7 +95,6 @@ const validarCita = (nombre, apellido, correo, telefono, procedimiento) => {
     errores.push('El teléfono no puede ser un número repetido');
   }
 
-  // Procedimiento — debe ser una opción válida
   if (!procedimientosValidos.includes(procedimiento)) {
     errores.push('El procedimiento seleccionado no es válido');
   }
@@ -108,16 +102,15 @@ const validarCita = (nombre, apellido, correo, telefono, procedimiento) => {
   return errores;
 };
 
+// CREATE — POST /api/citas
 router.post('/', citasLimiter, async (req, res) => {
   const { nombre, apellido, correo, telefono, procedimiento } = req.body;
 
-  // Límite de tamaño del body
   const contentLength = parseInt(req.headers['content-length'] || '0');
   if (contentLength > 1000) {
     return res.status(400).json({ errores: ['La solicitud excede el tamaño permitido'] });
   }
 
-  // Verificar que no lleguen campos extra
   const camposPermitidos = ['nombre', 'apellido', 'correo', 'telefono', 'procedimiento'];
   const camposRecibidos = Object.keys(req.body);
   const camposInvalidos = camposRecibidos.filter(campo => !camposPermitidos.includes(campo));
@@ -137,33 +130,30 @@ router.post('/', citasLimiter, async (req, res) => {
        RETURNING *`,
       [sanitizar(nombre), sanitizar(apellido), correo.trim(), telefono.trim(), procedimiento]
     );
-
     res.status(201).json({
       mensaje: 'Cita registrada exitosamente',
       cita: resultado.rows[0]
     });
-
   } catch (error) {
     console.error('Error al guardar la cita:', error.message);
     res.status(500).json({ error: 'Error interno del servidor' });
   }
 });
 
+// READ — GET /api/citas
 router.get('/', verificarToken, async (req, res) => {
   try {
     const resultado = await pool.query(
       'SELECT * FROM citas ORDER BY fecha_solicitud DESC'
     );
-
-    res.status(200).json({
-      citas: resultado.rows
-    });
-
+    res.status(200).json({ citas: resultado.rows });
   } catch (error) {
     console.error('Error al obtener las citas:', error.message);
     res.status(500).json({ error: 'Error interno del servidor' });
   }
 });
+
+// UPDATE — PATCH /api/citas/:id
 router.patch('/:id', verificarToken, async (req, res) => {
   const { id } = req.params;
   const { estado } = req.body;
@@ -178,19 +168,39 @@ router.patch('/:id', verificarToken, async (req, res) => {
       'UPDATE citas SET estado = $1 WHERE id = $2 RETURNING *',
       [estado, id]
     );
-
     if (resultado.rows.length === 0) {
       return res.status(404).json({ error: 'Cita no encontrada' });
     }
-
     res.status(200).json({
       mensaje: 'Estado actualizado correctamente',
       cita: resultado.rows[0]
     });
-
   } catch (error) {
     console.error('Error al actualizar estado:', error.message);
     res.status(500).json({ error: 'Error interno del servidor' });
   }
 });
+
+// DELETE — DELETE /api/citas/:id
+router.delete('/:id', verificarToken, async (req, res) => {
+  const { id } = req.params;
+
+  try {
+    const resultado = await pool.query(
+      'DELETE FROM citas WHERE id = $1 RETURNING *',
+      [id]
+    );
+    if (resultado.rows.length === 0) {
+      return res.status(404).json({ error: 'Cita no encontrada' });
+    }
+    res.status(200).json({
+      mensaje: 'Cita eliminada correctamente',
+      cita: resultado.rows[0]
+    });
+  } catch (error) {
+    console.error('Error al eliminar la cita:', error.message);
+    res.status(500).json({ error: 'Error interno del servidor' });
+  }
+});
+
 module.exports = router;
