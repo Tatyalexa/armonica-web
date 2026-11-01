@@ -56,7 +56,8 @@ async function cargarCitas() {
       return;
     }
 
-    const citas = await response.json();
+   const data = await response.json();
+   const citas = data.citas || data;
     renderizarCitas(citas);
     actualizarEstadisticas(citas);
 
