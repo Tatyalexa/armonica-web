@@ -56,14 +56,28 @@ async function cargarCitas() {
       return;
     }
 
-   const data = await response.json();
-   const citas = data.citas || data;
+    const data = await response.json();
+    const citas = data.citas || data;
     renderizarCitas(citas);
     actualizarEstadisticas(citas);
 
   } catch (error) {
     mostrarMensaje('Error al cargar las citas', 'danger');
   }
+}
+
+// ===========================
+// COLOR POR ESTADO (solo texto)
+// ===========================
+
+function colorEstado(estado) {
+  if (estado === 'confirmada') return 'color:#198754; font-weight:600;';
+  if (estado === 'cancelada')  return 'color:#dc3545; font-weight:600;';
+  return 'color:#856404; font-weight:600;';
+}
+
+function colorearSelect(select) {
+  select.style.cssText = `min-width:130px; ${colorEstado(select.value)}`;
 }
 
 // ===========================
@@ -87,14 +101,16 @@ function renderizarCitas(citas) {
       <td>${cita.procedimiento}</td>
       <td>${new Date(cita.fecha_registro).toLocaleDateString('es-CO')}</td>
       <td>
-        <select class="form-select form-select-sm" onchange="cambiarEstado(${cita.id}, this.value)" style="min-width:130px;">
-          <option value="pendiente" ${cita.estado === 'pendiente' ? 'selected' : ''}>Pendiente</option>
+        <select class="form-select form-select-sm"
+          onchange="cambiarEstado(${cita.id}, this.value); colorearSelect(this)"
+          style="min-width:130px; ${colorEstado(cita.estado)}">
+          <option value="pendiente"  ${cita.estado === 'pendiente'  ? 'selected' : ''}>Pendiente</option>
           <option value="confirmada" ${cita.estado === 'confirmada' ? 'selected' : ''}>Confirmada</option>
-          <option value="cancelada" ${cita.estado === 'cancelada' ? 'selected' : ''}>Cancelada</option>
+          <option value="cancelada"  ${cita.estado === 'cancelada'  ? 'selected' : ''}>Cancelada</option>
         </select>
       </td>
       <td class="text-center">
-        <button class="btn btn-sm" style="color:#7B3F4A;" onclick="eliminarCita(${cita.id}, '${cita.nombre} ${cita.apellido}')">
+        <button class="btn btn-sm" style="color:#dc3545;" onclick="eliminarCita(${cita.id}, '${cita.nombre} ${cita.apellido}')">
           <i class="bi bi-trash"></i>
         </button>
       </td>
