@@ -2,7 +2,7 @@
 // ARMÓNICA — Formulario de Citas
 // ===========================
 
-const API_URL = 'http://localhost:3000';
+const API_URL = 'https://armonica-backend.onrender.com';
 
 // ===========================
 // REFERENCIAS AL DOM

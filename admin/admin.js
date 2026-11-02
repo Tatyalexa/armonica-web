@@ -2,7 +2,7 @@
 // ARMÓNICA — Panel Admin
 // ===========================
 
-const API_URL = 'http://localhost:3000';
+const API_URL = 'https://armonica-backend.onrender.com';
 
 // Protección: si no hay token, redirigir al login
 const token = localStorage.getItem('token_armonica');
