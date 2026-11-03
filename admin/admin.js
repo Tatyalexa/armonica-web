@@ -99,7 +99,7 @@ function renderizarCitas(citas) {
       <td>${cita.correo}</td>
       <td>${cita.telefono}</td>
       <td>${cita.procedimiento}</td>
-      <td>${new Date(cita.fecha_registro).toLocaleDateString('es-CO')}</td>
+      <td>${new Date(cita.fecha_solicitud).toLocaleDateString('es-CO')}</td>
       <td>
         <select class="form-select form-select-sm"
           onchange="cambiarEstado(${cita.id}, this.value); colorearSelect(this)"
